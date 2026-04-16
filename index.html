@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Assessment Test</title>
+<style>
+body {
+  font-family: "Segoe UI", Arial, sans-serif;
+  background: linear-gradient(135deg, #eef2f7, #f8fafc);
+  margin: 0;
+}
+
+/* Main container */
+.container {
+  max-width: 900px;
+  margin: 40px auto;
+  background: #fff;
+  border-radius: 12px;
+  padding: 30px 40px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+}
+
+/* Header */
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 2px solid #f1f1f1;
+  padding-bottom: 15px;
+  margin-bottom: 20px;
+}
+
+.header h2 {
+  margin: 0;
+  font-size: 22px;
+  color: #2c3e50;
+}
+
+#timer {
+  font-size: 16px;
+  font-weight: bold;
+  color: #e74c3c;
+  background: #fff5f5;
+  padding: 6px 12px;
+  border-radius: 6px;
+}
+
+/* Name field */
+input[type="text"] {
+  width: 100%;
+  padding: 10px;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+  margin-bottom: 20px;
+  font-size: 14px;
+}
+
+/* Questions */
+.question {
+  margin-bottom: 18px;
+  padding: 12px;
+  border-radius: 8px;
+  background: #fafafa;
+  border: 1px solid #eee;
+  transition: 0.2s;
+}
+
+.question:hover {
+  border-color: #007bff;
+  background: #f8fbff;
+}
+
+.question b {
+  display: block;
+  margin-bottom: 10px;
+  color: #2c3e50;
+}
+
+input[type="radio"],
+input[type="checkbox"] {
+  margin-right: 6px;
+  transform: scale(0.9); /* slightly smaller */
+}
+
+/* Options */
+label {
+  display: block;
+  margin-bottom: 2px;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 4px;
+  transition: 0.2s;
+}
+
+label:hover {
+  background: #eef5ff;
+}
+
+/* Button */
+button {
+  width: 100%;
+  padding: 14px;
+  font-size: 16px;
+  background: linear-gradient(90deg, #007bff, #0056b3);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 15px rgba(0,123,255,0.3);
+}
+
+/* Status */
+#status {
+  text-align: center;
+  margin-top: 15px;
+  font-weight: 500;
+  color: #555;
+}
+
+/* Footer note */
+.footer {
+  text-align: center;
+  margin-top: 20px;
+  font-size: 12px;
+  color: #888;
+}
+</style>
+
+</head>
+<body>
+
+<p id="status"></p>
+
+
+<!-- <div id="timer">Time Left: 60:00</div>  -->
+
+<div class="container">
+
+  <div class="header">
+    <h2>Accounting Assessment Test</h2>
+    <div id="timer">Time Left: 60:00</div>
+  </div>
+
+  <form id="quizForm">
+
+    <label>Candidate Name:</label>
+    <input type="text" name="name" required>
+
+    <div id="questions"></div>
+
+    <button type="submit">Submit Assessment</button>
+
+  </form>
+
+  <p id="status"></p>
+
+  <div class="footer">
+    Please ensure all answers are reviewed before submission.
+  </div>
+
+</div>
+
+
+<script>
+let questions = [];
+
+// ✅ TIMER (60 min)
+let timeLeft = 60 * 60;
+const timerEl = document.getElementById("timer");
+
+const timer = setInterval(() => {
+  let min = Math.floor(timeLeft / 60);
+  let sec = timeLeft % 60;
+  timerEl.innerText = `Time Left: ${min}:${sec < 10 ? "0"+sec : sec}`;
+
+  timeLeft--;
+  if (timeLeft < 0) {
+    clearInterval(timer);
+    alert("Time is up! Submitting...");
+    document.getElementById("quizForm").dispatchEvent(new Event("submit"));
+  }
+}, 1000);
+
+// ✅ Load questions
+fetch("questions.json")
+  .then(res => res.json())
+  .then(data => {
+    questions = data;
+    loadQuestions();
+  })
+  .catch(() => {
+    document.getElementById("status").innerText = "Error loading questions.json";
+  });
+
+// ✅ Render questions
+function loadQuestions() {
+  const container = document.getElementById("questions");
+  container.innerHTML = "";
+
+  questions.forEach((q, index) => {
+    let html = `<div class="question"><b>${q.id}. ${q.question}</b><br>`;
+
+    q.options.forEach(opt => {
+      const value = opt.charAt(0);
+
+      if (q.type === "multi") {
+        html += `<label><input type="checkbox" name="q${index+1}" value="${value}"> ${opt}</label><br>`;
+      } else {
+        html += `<label><input type="radio" name="q${index+1}" value="${value}"> ${opt}</label><br>`;
+      }
+    });
+
+    html += `</div>`;
+    container.innerHTML += html;
+  });
+}
+
+// ✅ Submit
+document.getElementById("quizForm").addEventListener("submit", function(e) {
+  e.preventDefault();
+
+  const formData = new FormData(this);
+  const data = {};
+
+  formData.forEach((value, key) => {
+    if (data[key]) {
+      data[key] += "," + value;
+    } else {
+      data[key] = value;
+    }
+  });
+
+  data.questions = JSON.stringify(questions);
+
+  document.getElementById("status").innerText = "Validating your answers...";
+ 
+ /* New Fetch Starts*/
+ fetch("https://script.google.com/macros/s/AKfycbyLzcaKHTYtB69s4syvLl3_pkRoMKqno_Pt9bMyMfjpoNaIY6pA4rlpPKkWZ5QLkAQ/exec", {
+  method: "POST",
+  mode: "no-cors",
+  headers: {
+    "Content-Type": "application/json"
+  },
+  body: JSON.stringify(data)
+})
+.then(() => {
+  document.getElementById("quizForm").style.display = "none";
+
+  document.getElementById("status").innerHTML = `
+    <div style="
+      background:#eaf7ee;
+      border:1px solid #28a745;
+      padding:20px;
+      border-radius:8px;
+      text-align:center;
+    ">
+      <h3 style="color:#28a745;">✔ Submission Successful</h3>
+      <p>Your responses have been recorded successfully.</p>
+    </div>
+  `;
+})
+.catch(() => {
+  document.getElementById("status").innerHTML = `
+    <div style="
+      background:#fdecea;
+      border:1px solid #dc3545;
+      padding:20px;
+      border-radius:8px;
+      text-align:center;
+    ">
+      <h3 style="color:#dc3545;">❌ Submission Failed</h3>
+      <p>Please try again.</p>
+    </div>
+  `;
+});
+ /* New Fecth End */
+
+});
+</script>
+
+</body>
+</html>
